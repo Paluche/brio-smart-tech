@@ -27,7 +27,7 @@ use tracing::warn;
 use uuid::Uuid;
 
 /// Service of the engine, which carries its characteristics.
-const SERVICE_UUID: Uuid = Uuid::from_u128(0xb11b_0001_bf9b_4a20_ba07_9218_fec5_77d7);
+pub const SERVICE_UUID: Uuid = Uuid::from_u128(0xb11b_0001_bf9b_4a20_ba07_9218_fec5_77d7);
 /// Characteristic taking the commands.
 const CONTROL_POINT_UUID: Uuid = Uuid::from_u128(0xb11b_0002_bf9b_4a20_ba07_9218_fec5_77d7);
 /// Characteristic notifying the state of the engine.
@@ -195,28 +195,6 @@ pub struct BrioSmartTech {
     cmd_char: Characteristic,
 }
 
-/// Gives the first device found by the scan that advertises the name of an
-/// engine, if any.
-///
-/// A device that vanishes while it is looked at is skipped.
-async fn find_peripheral(adapter: &Adapter) -> Result<Option<Peripheral>> {
-    for peripheral in adapter.peripherals().await? {
-        match peripheral.properties().await {
-            Ok(Some(properties))
-                if properties
-                    .local_name
-                    .as_deref()
-                    .is_some_and(|name| name.contains(LOCAL_NAME)) =>
-            {
-                return Ok(Some(peripheral));
-            }
-            Ok(_) => {}
-            Err(error) => debug!("Skipping device {}: {error}", peripheral.id()),
-        }
-    }
-    Ok(None)
-}
-
 /// Computes the checksum of a frame: the byte that, added to the length of the
 /// payload and to each byte of it, gives 0 modulo 256.
 fn compute_checksum(payload: &[u8]) -> u8 {
@@ -270,10 +248,10 @@ fn check_speed(speed: u8) -> Result<u8> {
 }
 
 impl BrioSmartTech {
-    /// Looks for an engine with `central`, connects to it, and logs its
+    /// Scans with `central` for an engine, connects to it, and logs its
     /// notifications.
     ///
-    /// The search lasts until an engine is found.
+    /// The search lasts until an engine is found, and the scan stops then.
     ///
     /// # Errors
     ///
@@ -289,13 +267,52 @@ impl BrioSmartTech {
 
         sleep(SCAN_WARM_UP).await;
         let peripheral = loop {
-            if let Some(peripheral) = find_peripheral(central).await? {
+            if let Some(peripheral) = Self::find(central).await? {
                 break peripheral;
             }
             sleep(SCAN_INTERVAL).await;
         };
 
         central.stop_scan().await?;
+        Self::connect(peripheral).await
+    }
+
+    /// Gives the first device that advertises the name of an engine, among the
+    /// devices a scan of `central` found, if any.
+    ///
+    /// The scan is left to the caller: one filtered on [`SERVICE_UUID`] finds
+    /// the engines alone. A device that vanishes while it is looked at is
+    /// skipped.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the devices of `central` cannot be listed.
+    pub async fn find(central: &Adapter) -> Result<Option<Peripheral>> {
+        for peripheral in central.peripherals().await? {
+            match peripheral.properties().await {
+                Ok(Some(properties))
+                    if properties
+                        .local_name
+                        .as_deref()
+                        .is_some_and(|name| name.contains(LOCAL_NAME)) =>
+                {
+                    return Ok(Some(peripheral));
+                }
+                Ok(_) => {}
+                Err(error) => debug!("Skipping device {}: {error}", peripheral.id()),
+            }
+        }
+        Ok(None)
+    }
+
+    /// Connects to an engine, such as one [`BrioSmartTech::find`] gave, and
+    /// logs its notifications.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the Bluetooth stack fails, or when the engine lacks the
+    /// characteristics of the protocol.
+    pub async fn connect(peripheral: Peripheral) -> Result<Self> {
         peripheral.connect().await?;
         peripheral.discover_services().await?;
 
