@@ -43,5 +43,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
     train.stop().await?;
     sleep(Duration::from_millis(300)).await;
 
+    println!("Disconnect");
+    train.disconnect().await?;
+
     Ok(())
 }

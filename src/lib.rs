@@ -335,6 +335,16 @@ impl BrioSmartTech {
         Ok(self.peripheral.is_connected().await?)
     }
 
+    /// Disconnects from the engine, which then advertises again for the next
+    /// connection.
+    ///
+    /// # Errors
+    ///
+    /// Fails when the Bluetooth stack cannot disconnect.
+    pub async fn disconnect(&self) -> Result<()> {
+        Ok(self.peripheral.disconnect().await?)
+    }
+
     /// Sends a command with its payload.
     async fn write_command(&self, payload: &[u8]) -> Result<()> {
         self.peripheral
