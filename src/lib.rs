@@ -5,7 +5,6 @@
 //! lights to a color, change its sound theme.
 
 use std::pin::Pin;
-use std::sync::Arc;
 
 use btleplug::api::Central;
 use btleplug::api::CharPropFlags;
@@ -19,7 +18,6 @@ use btleplug::platform::Peripheral;
 use futures::stream::Stream;
 use futures::stream::StreamExt;
 use strum::EnumIter;
-use tokio::sync::Mutex;
 use tokio::task;
 use tokio::time::Duration;
 use tokio::time::sleep;
@@ -281,7 +279,7 @@ impl BrioSmartTech {
     ///
     /// Fails when the Bluetooth stack fails, or when the engine found lacks
     /// the characteristics of the protocol.
-    pub async fn new(central: &Adapter) -> Result<Arc<Mutex<Self>>> {
+    pub async fn new(central: &Adapter) -> Result<Self> {
         info!("Scanning for devices with service UUID: {SERVICE_UUID}");
         central
             .start_scan(ScanFilter {
@@ -322,10 +320,10 @@ impl BrioSmartTech {
 
         task::spawn(log_notifications(peripheral.notifications().await?));
 
-        Ok(Arc::new(Mutex::new(Self {
+        Ok(Self {
             peripheral,
             cmd_char,
-        })))
+        })
     }
 
     /// Tells whether the engine is still connected.
