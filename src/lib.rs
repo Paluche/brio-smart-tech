@@ -96,10 +96,10 @@ impl SoundTheme {
     // - eff3 0x11
     // - eff4 0x19
     pub fn from_u8(value: u8, offset: u8) -> Option<Self> {
-        match value - offset {
+        match value.checked_sub(offset)? {
             0 => Some(Self::Honk),
             1 => Some(Self::Whistle),
-            2 => Some(Self::Honk),
+            2 => Some(Self::Horn),
             3 => Some(Self::Spaceship),
             _ => None,
         }
@@ -280,6 +280,8 @@ impl BrioSmartTech {
 
 #[cfg(test)]
 mod tests {
+    use strum::IntoEnumIterator;
+
     use super::*;
 
     #[test]
@@ -297,5 +299,18 @@ mod tests {
             command_data(vec![0x01, 0x00]),
             vec![0xaa, 0x02, 0x01, 0x00, 0xfd]
         );
+    }
+
+    #[test]
+    fn sound_theme_from_u8_reads_every_theme() {
+        for (index, theme) in SoundTheme::iter().enumerate() {
+            let value = 0x15 + u8::try_from(index).expect("there are four themes");
+            assert_eq!(
+                SoundTheme::from_u8(value, 0x15).map(|read| read.get_command_value()),
+                Some(theme.get_command_value())
+            );
+        }
+        assert!(SoundTheme::from_u8(0x15 + 4, 0x15).is_none());
+        assert!(SoundTheme::from_u8(0x14, 0x15).is_none());
     }
 }
