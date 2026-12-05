@@ -2,6 +2,9 @@
 name = "brio-smart-tech"
 version = "0.1.0"
 edition = "2024"
+description = "Drive a BRIO Smart Tech Sound engine over Bluetooth Low Energy"
+repository = "https://github.com/Paluche/brio-smart-tech"
+license = "MIT"
 
 [dependencies]
 btleplug = "0.11.8"
