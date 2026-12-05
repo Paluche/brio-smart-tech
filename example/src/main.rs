@@ -1,9 +1,12 @@
 use std::error::Error;
 
-use brio_smart_tech::{BrioSmartTech, Color};
-use btleplug::{api::Manager as _, platform::Manager};
+use brio_smart_tech::BrioSmartTech;
+use brio_smart_tech::Color;
+use btleplug::api::Manager as _;
+use btleplug::platform::Manager;
 use strum::IntoEnumIterator;
-use tokio::time::{Duration, sleep};
+use tokio::time::Duration;
+use tokio::time::sleep;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
@@ -14,8 +17,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let central = adapters.first().unwrap();
 
     println!("Searching for train");
-    let train = BrioSmartTech::new(central)
-        .await?;
+    let train = BrioSmartTech::new(central).await?;
 
     println!("Sending different colors");
     for c in Color::iter() {

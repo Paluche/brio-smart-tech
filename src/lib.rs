@@ -1,19 +1,20 @@
-use std::{error::Error, sync::Arc};
+use std::error::Error;
+use std::sync::Arc;
 
-use btleplug::{
-    api::{
-        Central, CharPropFlags, Characteristic, Peripheral as _, ScanFilter,
-        WriteType,
-    },
-    platform::{Adapter, Peripheral},
-};
+use btleplug::api::Central;
+use btleplug::api::CharPropFlags;
+use btleplug::api::Characteristic;
+use btleplug::api::Peripheral as _;
+use btleplug::api::ScanFilter;
+use btleplug::api::WriteType;
+use btleplug::platform::Adapter;
+use btleplug::platform::Peripheral;
 use futures::stream::StreamExt;
 use strum::EnumIter;
-use tokio::{
-    sync::Mutex,
-    task,
-    time::{Duration, sleep},
-};
+use tokio::sync::Mutex;
+use tokio::task;
+use tokio::time::Duration;
+use tokio::time::sleep;
 use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, EnumIter)]
@@ -127,8 +128,7 @@ async fn find_peripheral(central: &Adapter) -> Option<Peripheral> {
 }
 
 fn compute_checksum(payload: &[u8]) -> u8 {
-    let sum: u16 = (payload.len() as u16)
-        + payload.iter().map(|x| u16::from(*x)).sum::<u16>();
+    let sum: u16 = (payload.len() as u16) + payload.iter().map(|x| u16::from(*x)).sum::<u16>();
     ((0x100 - (sum & 0xFF)) & 0xFF) as u8
 }
 
@@ -174,9 +174,7 @@ fn brio_uuid(id: u32) -> Uuid {
 
 impl BrioSmartTech {
     /// Instantiate the communication with a Brio Smart Tech device.
-    pub async fn new(
-        central: &Adapter,
-    ) -> Result<Arc<Mutex<Self>>, Box<dyn Error>> {
+    pub async fn new(central: &Adapter) -> Result<Arc<Mutex<Self>>, Box<dyn Error>> {
         // service and characteristic have the same uuid for the brio smart 2.0
         let service_uuid = brio_uuid(1);
         let control_point_uuid = brio_uuid(2);
@@ -240,10 +238,7 @@ impl BrioSmartTech {
         self.peripheral.is_connected().await
     }
 
-    async fn write_command(
-        &self,
-        payload: Vec<u8>,
-    ) -> Result<(), Box<dyn Error>> {
+    async fn write_command(&self, payload: Vec<u8>) -> Result<(), Box<dyn Error>> {
         self.peripheral
             .write(
                 &self.cmd_char,
@@ -272,19 +267,12 @@ impl BrioSmartTech {
         self.set_speed(0).await
     }
 
-    pub async fn set_color(
-        &self,
-        color: Color,
-        intensity: u8,
-    ) -> Result<(), Box<dyn Error>> {
+    pub async fn set_color(&self, color: Color, intensity: u8) -> Result<(), Box<dyn Error>> {
         self.write_command(vec![0x02, color.get_command_value(intensity)])
             .await
     }
 
-    pub async fn set_sound_theme(
-        &self,
-        sound_theme: SoundTheme,
-    ) -> Result<(), Box<dyn Error>> {
+    pub async fn set_sound_theme(&self, sound_theme: SoundTheme) -> Result<(), Box<dyn Error>> {
         self.write_command(vec![0x56, 0xaa, sound_theme.get_command_value()])
             .await
     }
